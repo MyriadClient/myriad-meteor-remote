@@ -1,0 +1,23 @@
+{
+	"schemaVersion": 1,
+	"id": "my-addon",
+	"version": "${version}",
+	"name": "My Addon",
+	"description": "A Myriad addon.",
+	"authors": ["You"],
+	"icon": "assets/my-addon/icon.png",
+	"license": "CC0-1.0",
+	"contact": {
+		"sources": "https://github.com/you/my-addon",
+		"issues": "https://github.com/you/my-addon/issues"
+	},
+	"environment": "client",
+	"entrypoints": {
+		"myriad": ["com.example.addon.MyAddon"]
+	},
+	"mixins": ["my-addon.mixins.json"],
+	"depends": {
+		"myriad": ">=${myriad_version}",
+		"minecraft": "~${minecraft_version}"
+	}
+}

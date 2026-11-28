@@ -1,0 +1,90 @@
+# Builds a tagged version and attaches the jar to a GitHub release, which Myriad offers players as an update. Tag with
+# mod_version from gradle.properties: `git tag v1.0.0 && git push origin v1.0.0`. The release notes are that version's
+# section of CHANGELOG.md (a "## 1.0.0" heading) if there is one.
+#
+# Signing (recommended, set up once: README.md, "Releasing"): with a MYRIAD_SIGNING_KEY secret in a "release"
+# environment, the jar is signed in a job of its own that runs no build, so nothing a build pulls in ever runs where the
+# key is, and players' Myriad takes only updates signed with your key. With yourself as the environment's required
+# reviewer, nothing is signed without your approval. Without the secret, releases go out unsigned. Actions are pinned
+# by commit.
+
+name: release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: validate gradle wrapper
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      - name: setup jdk
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: check the tag matches gradle.properties
+        run: |
+          version=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          [ "v$version" = "${GITHUB_REF_NAME}" ] || { echo "tag ${GITHUB_REF_NAME} but gradle.properties says $version"; exit 1; }
+      - name: build
+        run: ./gradlew build
+      - name: release notes
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          name=$(grep '^archives_base_name=' gradle.properties | cut -d= -f2)
+          mkdir dist
+          cp "build/libs/$name-$version.jar" dist/
+          [ -f CHANGELOG.md ] && awk -v v="$version" '/^## /{p = ($2 == v)} p' CHANGELOG.md > dist/notes.md
+          [ -s dist/notes.md ] || echo "$name $version" > dist/notes.md
+          # Which Minecraft it's for, from the built jar's fabric.mod.json: Myriad's update check only offers releases for the player's.
+          printf '\nMinecraft: %s\n' "$(unzip -p "dist/$name-$version.jar" fabric.mod.json | jq -r '.depends.minecraft')" >> dist/notes.md
+          # The signer comes from the plugin version the build used.
+          grep -oP "id 'dev.myriadclient.addon' version '\K[^']+" build.gradle > dist/plugin-version
+      - name: keep the jar for the release job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dist
+          path: dist/
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - name: fetch the built jar
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: dist
+          path: dist
+      - name: setup jdk
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: sign
+        env:
+          MYRIAD_SIGNING_KEY: ${{ secrets.MYRIAD_SIGNING_KEY }}
+        run: |
+          if [ -z "$MYRIAD_SIGNING_KEY" ]; then echo "No MYRIAD_SIGNING_KEY: releasing unsigned."; exit 0; fi
+          v=$(cat dist/plugin-version)
+          [[ $v =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "odd plugin version: $v"; exit 1; }
+          curl -fsSL -o signer.jar "https://maven.myriadclient.dev/releases/dev/myriadclient/myriad-gradle/$v/myriad-gradle-$v.jar"
+          for jar in dist/*.jar; do java -cp signer.jar dev.myriadclient.gradle.signing.Signing sign-env "$jar"; done
+      - name: create the release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          body_path: dist/notes.md
+          files: |
+            dist/*.jar
+            dist/*.jar.sig
