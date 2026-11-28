@@ -12,3 +12,30 @@ group = project.maven_group
 base {
 	archivesName = project.archives_base_name
 }
+
+repositories {
+	maven {
+		name = 'Meteor'
+		url = 'https://maven.meteordev.org/snapshots'
+		content { includeGroup 'meteordevelopment' }
+	}
+}
+
+dependencies {
+	// Meteor Client's API, compiled against only: the player's own Meteor is used at run time. An exact snapshot (not
+	// the moving -SNAPSHOT), so the Library's builder compiles against the same thing every time.
+	compileOnly("meteordevelopment:meteor-client:${project.meteor_version}") { transitive = false }
+	// Meteor in the dev client too, beside Myriad and Essentials.
+	// (Meteor's own libraries come inside its jar.)
+	localRuntime("meteordevelopment:meteor-client:${project.meteor_version}") { transitive = false }
+}
+
+dependencies {
+	testImplementation platform("org.junit:junit-bom:5.11.4")
+	testImplementation "org.junit.jupiter:junit-jupiter"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+test {
+	useJUnitPlatform()
+}

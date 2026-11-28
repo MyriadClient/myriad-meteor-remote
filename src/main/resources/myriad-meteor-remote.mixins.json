@@ -1,9 +1,9 @@
 {
 	"required": true,
-	"package": "com.example.addon.mixin",
+	"package": "dev.myriadclient.meteor.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
-		"MinecraftClientMixin"
+		"ChatScreenMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

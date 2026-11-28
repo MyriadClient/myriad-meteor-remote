@@ -17,4 +17,4 @@ pluginManagement {
 	if (coreDir.isPresent()) includeBuild("${coreDir.get()}/gradle-plugin")
 }
 
-rootProject.name = 'my-addon'
+rootProject.name = 'myriad-meteor-remote'

@@ -22,7 +22,7 @@ an index for language models is at https://myriadclient.dev/llms.txt.
 - Break, place, build, rotate and move items through Myriad's services (`Myriad.breaking()`, `placement()`,
   `building()`, `rotations()`, `inventory()`), never by sending packets: the services pass anti-cheats and share the
   packet budget with other addons. Use their `forServer()` presets instead of adding "strict" options.
-- Mixins only for what the API can't do; keep them in `my-addon.mixins.json`.
+- Mixins only for what the API can't do; keep them in `myriad-meteor-remote.mixins.json`.
 - Settings only for what a player will want to change; something that would be on nearly always just is.
 
 ## Releasing

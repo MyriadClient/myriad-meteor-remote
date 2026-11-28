@@ -1,23 +1,44 @@
 {
 	"schemaVersion": 1,
-	"id": "my-addon",
+	"id": "myriad-meteor-remote",
 	"version": "${version}",
-	"name": "My Addon",
-	"description": "A Myriad addon.",
-	"authors": ["You"],
-	"icon": "assets/my-addon/icon.png",
-	"license": "CC0-1.0",
+	"name": "Myriad Meteor Remote",
+	"description": "Every Meteor Client module, and every Meteor addon's, in Myriad's menu: toggles, settings, keybinds and friends.",
+	"authors": [
+		"Myriad"
+	],
+	"icon": "assets/myriad-meteor-remote/icon.png",
+	"license": "GPL-3.0-only",
 	"contact": {
-		"sources": "https://github.com/you/my-addon",
-		"issues": "https://github.com/you/my-addon/issues"
+		"sources": "https://github.com/MyriadClient/myriad-meteor-remote",
+		"issues": "https://github.com/MyriadClient/myriad-meteor-remote/issues"
 	},
 	"environment": "client",
 	"entrypoints": {
-		"myriad": ["com.example.addon.MyAddon"]
+		"myriad": [
+			"dev.myriadclient.meteor.MeteorRemoteAddon"
+		],
+		"meteor": [
+			"dev.myriadclient.meteor.MeteorSide"
+		]
 	},
-	"mixins": ["my-addon.mixins.json"],
 	"depends": {
 		"myriad": ">=${myriad_version}",
 		"minecraft": "~${minecraft_version}"
+	},
+	"recommends": {
+		"meteor-client": "*"
+	},
+	"mixins": [
+		"myriad-meteor-remote.mixins.json"
+	],
+	"custom": {
+		"myriad": {
+			"updates": "MyriadClient/myriad-meteor-remote",
+			"keys": [
+				"ed25519:sw2ktHgoepmuUDWgbN4CVgpzFHnwS_3kYSmxN8pXCxo",
+				"ed25519:oj-WIuEdAooRcK7zV8GFoTx1NVSzp0dlmm1DYHmU1aQ"
+			]
+		}
 	}
 }
