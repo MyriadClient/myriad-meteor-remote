@@ -29,6 +29,11 @@ Install it beside Myriad 2.15.0 or newer and Meteor Client (Minecraft 26.3, Fabr
 Where a Myriad module has the same name (Essentials' Kill Aura), the launcher says which is which: "Combat · Meteor ·
 off" beside "Combat · Essentials · off".
 
+## Signed releases
+
+Every release is signed with the key whose fingerprint is **`920be7fcbcf9e56a`**, and Myriad only takes updates signed
+with it. Adding the addon by its link shows the fingerprint, so you can compare it with this one.
+
 ## Building
 
 `./gradlew build` writes the jar to `build/libs/`; `./gradlew runClient` starts the game with Myriad, Essentials,
