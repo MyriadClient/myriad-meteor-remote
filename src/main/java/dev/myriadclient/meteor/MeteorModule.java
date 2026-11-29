@@ -50,6 +50,16 @@ final class MeteorModule extends Module {
 		return true;
 	}
 
+	/** "Meteor", or the Meteor addon the module is from: beside its window's name in the launcher and its settings. */
+	@Override
+	public String source() {
+		return sourceOf(meteor);
+	}
+
+	static String sourceOf(meteordevelopment.meteorclient.systems.modules.Module m) {
+		return m.addon == null || m.addon == meteordevelopment.meteorclient.MeteorClient.ADDON ? "Meteor" : m.addon.name;
+	}
+
 	@Override
 	protected void onEnable() {
 		if (!meteor.isActive()) {

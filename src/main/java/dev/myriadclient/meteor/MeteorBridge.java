@@ -93,24 +93,16 @@ final class MeteorBridge {
 	}
 
 	/**
-	 * The module's name in Myriad: Meteor's title, with where it's from added when the title is taken, by a Myriad module
-	 * (Essentials has a Kill Aura too) or another Meteor addon's: "Kill Aura (Meteor)".
+	 * The module's name in Myriad: Meteor's title. A name a Myriad module also has is fine (the launcher says which is
+	 * which, from {@link MeteorModule#source}); only two Meteor modules with one title would share an id, so the second
+	 * gets its addon's name.
 	 */
 	private String uniqueName(Module m) {
 		String name = m.title;
-		if (!taken(name)) {
-			names.add(name.toLowerCase(java.util.Locale.ROOT));
-			return name;
-		}
-		String from = m.addon == null || m.addon == MeteorClient.ADDON ? "Meteor" : m.addon.name;
-		String alt = name + " (" + from + ")";
-		for (int n = 2; taken(alt); n++) alt = name + " (" + from + " " + n + ")";
-		names.add(alt.toLowerCase(java.util.Locale.ROOT));
+		if (names.add(name.toLowerCase(java.util.Locale.ROOT))) return name;
+		String alt = name + " (" + MeteorModule.sourceOf(m) + ")";
+		for (int n = 2; !names.add(alt.toLowerCase(java.util.Locale.ROOT)); n++) alt = name + " (" + MeteorModule.sourceOf(m) + " " + n + ")";
 		return alt;
-	}
-
-	private boolean taken(String name) {
-		return names.contains(name.toLowerCase(java.util.Locale.ROOT)) || Myriad.modules().byName(name).isPresent();
 	}
 
 	private ModuleGroup groupFor(String category, Tag tag) {

@@ -1,34 +1,51 @@
 package dev.myriadclient.meteor;
 
 import dev.myriadclient.api.input.Keybind;
+import dev.myriadclient.api.setting.RegistryListSetting;
 import dev.myriadclient.api.setting.Setting;
 import dev.myriadclient.api.setting.SettingColor;
 import dev.myriadclient.api.setting.SettingGroup;
 import dev.myriadclient.api.setting.Settings;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.gui.GuiThemes;
+import meteordevelopment.meteorclient.settings.BlockListSetting;
 import meteordevelopment.meteorclient.settings.BoolSetting;
 import meteordevelopment.meteorclient.settings.ColorSetting;
 import meteordevelopment.meteorclient.settings.DoubleSetting;
+import meteordevelopment.meteorclient.settings.EntityTypeListSetting;
 import meteordevelopment.meteorclient.settings.EnumSetting;
 import meteordevelopment.meteorclient.settings.IntSetting;
+import meteordevelopment.meteorclient.settings.ItemListSetting;
 import meteordevelopment.meteorclient.settings.KeybindSetting;
+import meteordevelopment.meteorclient.settings.ParticleTypeListSetting;
 import meteordevelopment.meteorclient.settings.ProvidedStringSetting;
+import meteordevelopment.meteorclient.settings.ScreenHandlerListSetting;
+import meteordevelopment.meteorclient.settings.SoundEventListSetting;
+import meteordevelopment.meteorclient.settings.StatusEffectListSetting;
+import meteordevelopment.meteorclient.settings.StorageBlockListSetting;
 import meteordevelopment.meteorclient.settings.StringListSetting;
 import meteordevelopment.meteorclient.settings.StringSetting;
 import meteordevelopment.meteorclient.systems.modules.Module;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * One Meteor module's settings as Myriad settings, in the same groups and order. Booleans, numbers, modes, text, text
- * lists, colours and keybinds edit in place; the rest (block, item and entity lists, and the like) get a button that
- * opens Meteor's own settings screen for the module. Every setting shows only while Meteor would show it.
+ * lists, colours, keybinds, single blocks and items, and lists of blocks, items, entity types, effects, particles, sounds,
+ * containers and storage blocks (in Myriad's searchable picker) edit in place; the rest (enchantments, packets, colour
+ * and module lists) get a button that opens Meteor's own settings screen for the module. Every setting shows only while Meteor would show it.
  *
  * <p>Meteor has no way to tell anyone its settings changed, so {@link #pull} reads them all back (the bridge does that
  * regularly); an edit here is written to Meteor at once.
@@ -85,6 +102,24 @@ final class SettingBridge {
 			case ColorSetting c -> bind(g.color(name).description(about).defaultValue(SettingColor.of(argb(c.getDefaultValue()))).visible(s::isVisible), c,
 				v -> SettingColor.of(argb(v)), v -> withRainbow(c.get(), v.argb()));
 			case KeybindSetting k -> keybind(g, name, about, k);
+			case BlockListSetting l -> list(g, name, about, l, BuiltInRegistries.BLOCK, l.filter, ArrayList::new);
+			case ItemListSetting l -> list(g, name, about, l, BuiltInRegistries.ITEM, l.filter, ArrayList::new);
+			case EntityTypeListSetting l -> list(g, name, about, l, BuiltInRegistries.ENTITY_TYPE, l.filter, HashSet::new);
+			case StatusEffectListSetting l -> list(g, name, about, l, BuiltInRegistries.MOB_EFFECT, null, ArrayList::new);
+			case ParticleTypeListSetting l -> list(g, name, about, l, BuiltInRegistries.PARTICLE_TYPE, null, ArrayList::new);
+			case SoundEventListSetting l -> list(g, name, about, l, BuiltInRegistries.SOUND_EVENT, null, ArrayList::new);
+			case ScreenHandlerListSetting l -> list(g, name, about, l, BuiltInRegistries.MENU, null, ArrayList::new);
+			case StorageBlockListSetting l -> list(g, name, about, l, BuiltInRegistries.BLOCK_ENTITY_TYPE, null, ArrayList::new);
+			case meteordevelopment.meteorclient.settings.BlockSetting b -> {
+				var builder = g.block(name, b.getDefaultValue()).description(about).visible(s::isVisible);
+				if (b.filter != null) builder.filter(b.filter);
+				bind(builder, b, v -> v, v -> v);
+			}
+			case meteordevelopment.meteorclient.settings.ItemSetting i -> {
+				var builder = g.item(name, i.getDefaultValue()).description(about).visible(s::isVisible);
+				if (i.filter != null) builder.filter(i.filter);
+				bind(builder, i, v -> v, v -> v);
+			}
 			default -> g.action(name + " (in Meteor)", this::openInMeteor).description(about + " Opens Meteor's own settings for this module.")
 				.visible(s::isVisible).build();
 		}
@@ -116,6 +151,18 @@ final class SettingBridge {
 		} finally {
 			pulling = was;
 		}
+	}
+
+	/**
+	 * A Meteor list of registry entries (blocks, items, entity types, …) as Myriad's searchable picker, with Meteor's
+	 * filter (only the entries Meteor would let you pick). Meteor keeps its own collection type ({@code toMeteor}).
+	 */
+	private <T, C extends Collection<T>> void list(SettingGroup g, String name, String about, meteordevelopment.meteorclient.settings.Setting<C> s,
+		Registry<T> registry, @Nullable Predicate<T> filter, Function<Set<T>, C> toMeteor) {
+		RegistryListSetting.Builder<T> builder = g.registryList(name, registry).description(about).visible(s::isVisible);
+		builder.defaultValue(new LinkedHashSet<>(s.getDefaultValue()));
+		if (filter != null) builder.filter(filter);
+		bind(builder, s, v -> new LinkedHashSet<>(v), toMeteor);
 	}
 
 	/** A Meteor mode: its constants, shown as Meteor shows them. */

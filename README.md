@@ -4,7 +4,7 @@ Every [Meteor Client](https://meteorclient.com/) module in [Myriad](https://myri
 and every Meteor addon's. Turn them on and off, change their settings and keybinds, and keep your friends list in one
 place, with Meteor still doing the work underneath.
 
-Install it beside Myriad and Meteor Client (Minecraft 26.3, Fabric). Without Meteor it does nothing.
+Install it beside Myriad 2.15.0 or newer and Meteor Client (Minecraft 26.3, Fabric). Without Meteor it does nothing.
 
 ## What you get
 
@@ -13,9 +13,12 @@ Install it beside Myriad and Meteor Client (Minecraft 26.3, Fabric). Without Met
 - **The same state in both clients.** A module turned on in Myriad is on in Meteor, and the other way round; the
   same goes for settings, keybinds and "toggle on release". Meteor keeps owning and saving all of it, so its
   profiles, config files and key handling work as they always have.
-- **Settings in Myriad's own controls**: switches, sliders, modes, text, lists, colours and keybinds. Settings Myriad
-  has no control for (block, item and entity lists and the like) show a button that opens Meteor's own settings
-  screen for that module.
+- **Settings in Myriad's own controls**: switches, sliders, modes, text, colours and keybinds, and Myriad's
+  searchable picker for blocks, items, entity types, effects, particles, sounds, containers and storage blocks (only
+  what Meteor allows for that setting). The few Myriad has no control for (enchantments, packets, colour and module
+  lists) show a button that opens Meteor's own settings screen for that module.
+- **Meteor addons too**: their modules come across like Meteor's own, and an addon's own categories get windows of
+  their own.
 - **One friends list.** Friends added or removed in either client are added or removed in the other.
 - **Meteor, from Myriad**: the Meteor module in the Misc window opens Meteor's own menu and loads or saves Meteor
   profiles.
@@ -23,8 +26,8 @@ Install it beside Myriad and Meteor Client (Minecraft 26.3, Fabric). Without Met
   has it. Where both have one (`.toggle`, `.help`), Myriad's runs, and `.meteor <command>` runs Meteor's
   (`.meteor toggle kill-aura`).
 
-A Meteor module whose name a Myriad module already uses shows with "(Meteor)" after it, so Essentials' Kill Aura and
-Meteor's both appear.
+Where a Myriad module has the same name (Essentials' Kill Aura), the launcher says which is which: "Combat · Meteor ·
+off" beside "Combat · Essentials · off".
 
 ## Building
 
