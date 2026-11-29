@@ -16,12 +16,21 @@ on:
 permissions:
   contents: read
 
+# The signer the release job runs, pinned by version and SHA-256 (it runs where your signing key is, so it's never
+# chosen by the build). When you move to a newer Myriad plugin you may leave it; to update it, take both values from
+# Myriad's release notes or the Library builders' workflow.
+env:
+  SIGNER_VERSION: '2.15.0'
+  SIGNER_SHA256: 'f0fa6b52854e22d6ecef45f9eced7d5108ae03a74673ff198590203ff6b7f96b'
+
 jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
       - name: checkout repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - name: validate gradle wrapper
         uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
       - name: setup jdk
@@ -47,8 +56,6 @@ jobs:
           [ -s dist/notes.md ] || echo "$name $version" > dist/notes.md
           # Which Minecraft it's for, from the built jar's fabric.mod.json: Myriad's update check only offers releases for the player's.
           printf '\nMinecraft: %s\n' "$(unzip -p "dist/$name-$version.jar" fabric.mod.json | jq -r '.depends.minecraft')" >> dist/notes.md
-          # The signer comes from the plugin version the build used.
-          grep -oP "id 'dev.myriadclient.addon' version '\K[^']+" build.gradle > dist/plugin-version
       - name: keep the jar for the release job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -77,9 +84,9 @@ jobs:
           MYRIAD_SIGNING_KEY: ${{ secrets.MYRIAD_SIGNING_KEY }}
         run: |
           if [ -z "$MYRIAD_SIGNING_KEY" ]; then echo "No MYRIAD_SIGNING_KEY: releasing unsigned."; exit 0; fi
-          v=$(cat dist/plugin-version)
-          [[ $v =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "odd plugin version: $v"; exit 1; }
-          curl -fsSL -o signer.jar "https://maven.myriadclient.dev/releases/dev/myriadclient/myriad-gradle/$v/myriad-gradle-$v.jar"
+          curl -fsSL --proto '=https' --proto-redir '=https' -o signer.jar \
+            "https://maven.myriadclient.dev/releases/dev/myriadclient/myriad-gradle/$SIGNER_VERSION/myriad-gradle-$SIGNER_VERSION.jar"
+          echo "$SIGNER_SHA256  signer.jar" | sha256sum -c - || { echo "the signer isn't the one this workflow pins"; exit 1; }
           for jar in dist/*.jar; do java -cp signer.jar dev.myriadclient.gradle.signing.Signing sign-env "$jar"; done
       - name: create the release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
